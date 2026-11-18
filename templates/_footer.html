@@ -1,30 +1,39 @@
-{# _footer.html — the shared OATS footer, base tier. Byte-identical
-   in shape to oats.lv, bmx.oats.lv and the estimator; see
-   o-footer.css. The expanded tier is oats.lv only: this is a
-   single-purpose app with no sections to list there.
-
-   The email shows the address and opens the contact form on oats.lv
-   rather than a mail client, matching the rest of the estate. #}
-{% set _site = "https://oats.lv/en/" if lang == "en" else "https://oats.lv/" %}
-
+{# _footer.html — the shared OATS footer, expanded tier, the same
+   markup as oats.lv and scan.oats.lv; styled by o-footer.css (a
+   byte-identical copy of the site's). `site` is this language's block
+   of oats.lv's site-chrome.json (see site_chrome.py), so the section
+   links, the other OATS apps, the socials and the company line are
+   edited once in the site's content files, never here. Every link in
+   it is absolute. Social icons arrive as checked SVG markup
+   (site_chrome.valid lets only svg and path through), hence `safe`. #}
 <footer class="o-foot">
+  <div class="o-foot-x">
+    <nav class="o-foot-nav">
+      {% for link in site.footer_nav %}
+      <a href="{{ link.href }}">{{ link.label }}</a>
+      {% endfor %}
+      {% for app in site.apps %}
+      <a href="{{ app.href }}" rel="noopener noreferrer">{{ app.label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="o-foot-social">
+      {% for s in site.socials %}
+      <a href="{{ s.href }}" rel="noopener noreferrer"
+         aria-label="{{ s.label }}">{{ s.icon | safe }}</a>
+      {% endfor %}
+    </div>
+  </div>
   <div class="o-foot-base">
-    <span class="o-foot-word">SIA &#34;OATS&#34;</span>
-    <span>{{ t("Reg. No. 40203754767") }}</span>
-    {# The site-wide policy on oats.lv, which covers this calculator's
-       PDF export and AI insight. Absolute because it lives on the
-       parent domain. #}
-    <a href="https://oats.lv/{{ 'privacy' if lang == 'en' else 'privatums' }}"
-       rel="noopener noreferrer">{{ t("Privacy policy") }}</a>
-
-    <a href="{{ _site }}contact#write"
-       rel="noopener noreferrer">info@oats.lv</a>
-    {# Rates and plan data change by statute and by provider, so the
-       page says when they were last checked. #}
+    <span class="o-foot-word">{{ site.legal }}</span>
+    <span>{{ site.reg_line }}</span>
+    <a href="{{ site.privacy.href }}">{{ site.privacy.label }}</a>
+    <a href="{{ site.contact.href }}">{{ site.contact.label }}</a>
+    {# This app's own line, not the site's: rates and plan data change
+       by statute and by provider, so the page says when they were
+       last checked. #}
     <span>{{ t("Data updated:") }} {{ data_updated }}</span>
     <span class="o-foot-copy">
-      © {{ current_year }} SIA &#34;OATS&#34;.
-      {{ t("All rights reserved") }}.
+      © {{ current_year }} {{ site.legal }}. {{ site.rights }}.
     </span>
   </div>
 </footer>

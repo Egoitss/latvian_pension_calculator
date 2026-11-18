@@ -25,6 +25,7 @@ import delivery
 import jsonld
 import langpath
 import seo
+import site_chrome
 from money import format_eur
 from i18n import (
     lang_from_path, make_t, js_catalog,
@@ -135,6 +136,10 @@ def inject_i18n():
         "eur": lambda value, decimals=0: format_eur(value, lang, decimals),
         "statutes": STATUTES,
         "data_updated": DATA_UPDATED,
+        # The footer's links, socials and company line: oats.lv's
+        # site-chrome.json for this language. Read through the module
+        # so tests can swap SOURCE for an offline one.
+        "site": site_chrome.SOURCE.get(lang),
         # Structured data for this route, already serialised. The name
         # and description are the page's own, so the machine-readable
         # copy says what the visible page says.
