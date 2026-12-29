@@ -33,10 +33,11 @@ pension.oats.lv {
 	}
 
 	# Cross-origin isolation. Safe because pension's only
-	# cross-origin loads are Google Fonts and the GoatCounter count
-	# gif, both verified to send CORP: cross-origin + ACAO:*
-	# (2026-07-03). Any future third-party embed must also send
-	# CORP/CORS headers, or COEP blocks it — check the console.
+	# cross-origin load is the GoatCounter count gif, verified to
+	# send CORP: cross-origin + ACAO:* (2026-07-03). The fonts are
+	# served by the app itself since 2026-12-29. Any future
+	# third-party embed must also send CORP/CORS headers, or COEP
+	# blocks it — check the console.
 	header Cross-Origin-Opener-Policy "same-origin"
 	header Cross-Origin-Embedder-Policy "require-corp"
 	header Cross-Origin-Resource-Policy "same-origin"
@@ -72,11 +73,10 @@ bmx.oats.lv {
 		-Via
 	}
 
-	# Cross-origin isolation. Safe because bmx's only cross-origin
-	# loads are Google Fonts, whose responses carry CORP:
-	# cross-origin + ACAO:* (verified 2026-07-03). Any future
-	# third-party embed (script, iframe, image) must also send CORP
-	# or CORS headers, or COEP will block it — check the console.
+	# Cross-origin isolation. Safe because bmx loads its fonts from
+	# itself since 2026-12-29 (Google Fonts before that). Any future
+	# third-party embed (script, iframe, image) must send CORP or
+	# CORS headers, or COEP will block it — check the console.
 	header Cross-Origin-Opener-Policy "same-origin"
 	header Cross-Origin-Embedder-Policy "require-corp"
 	header Cross-Origin-Resource-Policy "same-origin"

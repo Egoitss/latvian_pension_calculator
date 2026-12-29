@@ -75,6 +75,18 @@ def test_the_publisher_states_only_what_is_registered():
     assert "vatID" not in pub and "taxID" not in pub
 
 
+def test_the_publisher_can_be_named_and_reached():
+    """An AI tool needs a description, an address and a way to make
+    contact. The contact is the page, never an address in the source."""
+    for path, lang in (("/", "lv"), ("/en", "en")):
+        pub = _blocks(path)["WebApplication"]["publisher"]
+        assert pub["description"] == jsonld.PUBLISHER_ABOUT[lang]
+        assert pub["address"]["postalCode"] == "LV-4219"
+        assert pub["address"]["addressCountry"] == "LV"
+        assert pub["contactPoint"]["url"].startswith("https://")
+        assert "email" not in pub and "email" not in pub["contactPoint"]
+
+
 def test_a_block_cannot_break_out_of_its_script_tag():
     body = app.test_client().get("/").data.decode()
     for block in BLOCK.findall(body):

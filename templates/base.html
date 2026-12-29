@@ -75,11 +75,12 @@
   <link rel="apple-touch-icon"
         href="{{ url_for('static', filename='apple-touch-icon.png') }}?v={{ icon_v }}" />
 
-  <!-- OATS typeface stack: Space Grotesk + IBM Plex Sans + IBM Plex Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
-        rel="stylesheet" />
+  <!-- OATS typeface stack: Space Grotesk + IBM Plex Sans + IBM Plex
+       Mono, served from static/fonts/ (the files oatscheck.com
+       serves), so no page load depends on another origin and the
+       CSP needs no font or style host. -->
+  <link rel="stylesheet"
+        href="{{ url_for('static', filename='css/fonts.css', v=js_v) }}" />
 
   <!-- Tailwind CSS, compiled at build time (see tailwind.config.js).
        Replaces the CDN runtime so the CSP needs no 'unsafe-eval'. -->

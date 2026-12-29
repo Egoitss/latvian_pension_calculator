@@ -51,6 +51,9 @@ def test_footer_line_and_title_have_no_dash(path):
     footer_copy = re.search(r'class="o-foot-copy">(.*?)</span>', html, re.S)
     text = " ".join(footer_copy.group(1).split())
     assert not re.search(r"[—–]| - ", text)
-    assert re.fullmatch(r"© \d{4} SIA &#34;OATS&#34;\. .+\.", text)
+    # The site's footer data names the company "OATS" in English
+    # and SIA "OATS" in Latvian (owner, 27 Dec 2026).
+    name = "OATS" if path.startswith("/en") else "SIA &#34;OATS&#34;"
+    assert re.fullmatch(rf"© \d{{4}} {name}\. .+\.", text)
     title = re.search(r"<title>(.*?)</title>", html, re.S).group(1)
     assert "—" not in title and title.endswith(" | OATS")

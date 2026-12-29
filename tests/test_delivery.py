@@ -113,6 +113,41 @@ def test_robots_allows_all_and_points_at_the_sitemap():
     assert "Sitemap: https://pension.oats.lv/sitemap.xml" in body
 
 
+def _robots_groups():
+    """robots.txt as {bot: rule}, one entry per User-agent line."""
+    rules, bots = {}, []
+    for line in get("/robots.txt", "identity").data.decode().splitlines():
+        if line.startswith("User-agent: "):
+            bots.append(line.split(": ", 1)[1])
+        elif line.startswith(("Allow", "Disallow")):
+            rules.update({bot: line for bot in bots})
+            bots = []
+    return rules
+
+
+def test_robots_lets_ai_answer_tools_read_the_site():
+    rules = _robots_groups()
+    for bot in seo.ANSWER_BOTS:
+        assert rules[bot] == "Allow: /", bot
+
+
+def test_robots_blocks_training_crawlers():
+    rules = _robots_groups()
+    for bot in seo.TRAINING_BOTS:
+        assert rules[bot] == "Disallow: /", bot
+    assert not set(seo.ANSWER_BOTS) & set(seo.TRAINING_BOTS)
+
+
+def test_robots_states_the_content_signal_for_everyone():
+    """The line belongs to the `*` group, where every crawler reads
+    it, and it agrees with the training block below it."""
+    body = get("/robots.txt", "identity").data.decode()
+    first_group = body.split("\n\n", 1)[0]
+    assert first_group.startswith("User-agent: *\n")
+    assert ("Content-Signal: search=yes, ai-input=yes, ai-train=no"
+            in first_group)
+
+
 # ── sitemap.xml ────────────────────────────────────────────────
 
 def _entries():

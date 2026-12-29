@@ -3,6 +3,11 @@
 Both were missing — a crawler asking for either got the app's 404 —
 so nothing pointed search engines at the two language trees.
 
+robots.txt carries the AI crawler rules of oatscheck.com: tools that
+answer a person's question may read the site, crawlers that collect
+training data may not. The Markdown description those tools read is
+in llms.py.
+
 The sitemap carries the same hreflang triplet the page head does (see
 base.html). A sitemap that disagrees with the markup is worse than
 one that stays silent: the two are competing claims about the same
@@ -29,7 +34,38 @@ XHTML_NS = "http://www.w3.org/1999/xhtml"
 # would be incomplete on the day it shipped.
 LV_PATHS = ["/", "/loans"]
 
+# The owner's choice for oatscheck.com (15 Dec 2026), repeated here so
+# every OATS site gives crawlers the same answer.
+CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=no"
+# AI search, and fetches a person asks for. Allowed, so an answer can
+# cite the site.
+ANSWER_BOTS = ("OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot",
+               "Claude-User", "PerplexityBot", "Perplexity-User",
+               "Amazonbot", "Google-Extended")
+# Model training. Blocked, matching ai-train=no.
+TRAINING_BOTS = ("GPTBot", "ClaudeBot", "Applebot-Extended", "CCBot",
+                 "Bytespider", "meta-externalagent")
+
 bp = Blueprint("seo", __name__)
+
+
+def _group(bots: tuple, rule: str) -> str:
+    """One robots.txt group: a User-agent line per bot, then the one
+    rule they share."""
+    return "".join(f"User-agent: {bot}\n" for bot in bots) + rule + "\n"
+
+
+def robots_txt() -> str:
+    """The whole robots.txt, in the order oatscheck.com uses: everyone,
+    the AI answer tools, the training crawlers, the sitemap."""
+    return "\n".join((
+        "User-agent: *\nAllow: /\n"
+        f"Content-Signal: {CONTENT_SIGNAL}\n",
+        "# AI search and fetches a person asks for: allowed\n"
+        + _group(ANSWER_BOTS, "Allow: /"),
+        "# Model training: blocked, matching ai-train=no\n"
+        + _group(TRAINING_BOTS, "Disallow: /"),
+        f"Sitemap: {SITE}/sitemap.xml\n"))
 
 
 def en_path(path: str) -> str:
@@ -64,9 +100,9 @@ def sitemap_xml(lastmod: str) -> str:
 
 @bp.get("/robots.txt")
 def robots():
-    """Allow all crawlers; point them at the sitemap."""
-    body = f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n"
-    return Response(body, mimetype="text/plain",
+    """Search engines and AI answer tools may read the site, training
+    crawlers may not; then the sitemap."""
+    return Response(robots_txt(), mimetype="text/plain",
                     headers={"Cache-Control": CACHE})
 
 
