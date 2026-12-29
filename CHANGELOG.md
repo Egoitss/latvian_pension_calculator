@@ -9,7 +9,18 @@ recorded here. Format follows [Keep a Changelog]; versions follow
 
 ## [Unreleased]
 
+### Fixed
+- The footer's social icons wrap on a phone instead of running past
+  the margin.
+
 ### Security
+- A failed AI recommendation shows a plain message. The provider's
+  error text no longer reaches the visitor, and the log holds only the
+  error type and status.
+- Footer text and links are escaped in `/llms.txt` and the Markdown
+  home page.
+- Caddy has an IPv6 network, so the limits per visitor see each IPv6
+  visitor's own address, counted by its /64 network.
 - Fonts are served from `static/fonts/` (the files oatscheck.com
   serves) instead of Google Fonts, so no stylesheet comes from another
   origin and the CSP allows styles and fonts from this site only

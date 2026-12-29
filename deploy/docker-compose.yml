@@ -14,6 +14,7 @@ services:
       - caddy_data:/data
       - caddy_config:/config
       - caddy_logs:/var/log/caddy   # access logs (visit data)
+    networks: [default, edge]
 
   pension:
     build: ..                 # repo root holds the Dockerfile
@@ -27,6 +28,15 @@ services:
       - pension_data:/data
     expose:
       - "5001"
+
+networks:
+  # The only network with IPv6, and only Caddy is on it. Without it
+  # Docker relays IPv6 visitors to Caddy under one internal address,
+  # and the per-visitor limits of pension and bmx count them as one.
+  # The apps stay on the IPv4-only default network, which bmx, tame
+  # and scan join as `deploy_default`.
+  edge:
+    enable_ipv6: true
 
 volumes:
   caddy_data: {}

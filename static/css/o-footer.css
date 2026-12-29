@@ -89,6 +89,8 @@
 
 .o-foot-social {
   display: flex;
+  /* Seven 44px squares are 356px wide: wrap on a phone. */
+  flex-wrap: wrap;
   gap: 8px;
 }
 .o-foot-social a {
