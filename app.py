@@ -24,6 +24,7 @@ from calculator import (
 import delivery
 import jsonld
 import langpath
+import llms
 import seo
 import site_chrome
 from money import format_eur
@@ -64,13 +65,15 @@ REC_BUDGET_FILE = os.environ.get(
 # GoatCounter's count.js are vendored, and server data reaches JS via
 # inert <script type="application/json"> blocks hydrated by
 # globals.js — so script-src is 'self' with no inline, no eval, and
-# no third-party origins. Styles keep 'unsafe-inline' for Chart.js
-# and inline style= attributes.
+# no third-party origins. Styles are same-origin files too: the
+# fonts are self-hosted (static/css/fonts.css) and no template or
+# script writes a style attribute. Scripts may still set
+# element.style through the DOM, which style-src does not govern.
 _CSP = (
     "default-src 'self'; "
     "script-src 'self'; "
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-    "font-src 'self' https://fonts.gstatic.com data:; "
+    "style-src 'self'; "
+    "font-src 'self' data:; "
     "img-src 'self' data: https://*.goatcounter.com; "
     "connect-src 'self' https://*.goatcounter.com; "
     "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
@@ -80,6 +83,7 @@ _CSP = (
 
 delivery.init_app(app)
 app.register_blueprint(seo.bp)
+app.register_blueprint(llms.bp)
 
 
 @app.before_request
@@ -105,8 +109,7 @@ def _security_headers(resp):
         resp.vary.add(token)
     resp.headers.setdefault("X-Frame-Options", "DENY")
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
-    resp.headers.setdefault(
-        "Referrer-Policy", "strict-origin-when-cross-origin")
+    resp.headers.setdefault("Referrer-Policy", "same-origin")
     resp.headers.setdefault("Content-Security-Policy", _CSP)
     return resp
 

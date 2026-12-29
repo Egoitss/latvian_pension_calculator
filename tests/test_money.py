@@ -17,8 +17,8 @@ import subprocess
 
 import pytest
 
-from app import app
 from money import format_eur
+from page_helpers import page
 
 NARROW_NBSP = " "
 NBSP = " "
@@ -82,10 +82,6 @@ def test_the_javascript_mirror_agrees():
 
 # ---- the rendered page ----------------------------------------------
 
-def _page(path: str) -> str:
-    return app.test_client().get(path).data.decode()
-
-
 def _contribution(html: str) -> str:
     m = re.search(r'id="annualContribution"[^>]*>(.*?)</span>', html, re.S)
     assert m, "annualContribution not rendered"
@@ -93,13 +89,13 @@ def _contribution(html: str) -> str:
 
 
 def test_the_server_no_longer_emits_a_latvian_thousands_comma():
-    lv = _contribution(_page("/"))
+    lv = _contribution(page("/"))
     assert "," not in lv, lv
     assert lv.endswith("€")
 
 
 def test_the_english_page_uses_english_grouping():
-    en = _contribution(_page("/en"))
+    en = _contribution(page("/en"))
     assert en.startswith("€"), en
 
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 
-from app import app
+from page_helpers import page
 
 # Both halves visible: these are the ones that must share a baseline.
 VISIBLE_PAIRS = (
@@ -23,10 +23,6 @@ VISIBLE_PAIRS = (
 )
 # Present in the DOM but display:none — they carry a stored value only.
 VALUE_ONLY = ("p1RecordMonths", "p2AlreadyEarned")
-
-
-def _page(path: str = "/") -> str:
-    return app.test_client().get(path).data.decode()
 
 
 def _css() -> str:
@@ -117,7 +113,7 @@ def test_utility_margins_are_neutralised_inside_a_field():
 # ---- the markup ------------------------------------------------------
 
 def test_every_visible_pair_uses_the_component():
-    html = _page()
+    html = page()
     for a, b in VISIBLE_PAIRS:
         for input_id in (a, b):
             assert 'class="pc-field"' in _field_of(html, input_id), input_id
@@ -125,7 +121,7 @@ def test_every_visible_pair_uses_the_component():
 
 def test_both_halves_of_a_pair_share_one_grid():
     """Same parent, or the grid cannot align them."""
-    html = _page()
+    html = page()
     for a, b in VISIBLE_PAIRS:
         start = html.index('class="pc-pair"')
         # The two inputs must appear after some pc-pair and before the
@@ -142,7 +138,7 @@ def test_the_hidden_halves_stay_hidden():
     elements must not carry pc-field."""
     assert "display: none;" in _rule(".pc-field.hidden")
     assert "display: none;" in _rule(".pc-pair > .hidden")
-    html = _page()
+    html = page()
     for input_id in VALUE_ONLY:
         at = html.index(f'id="{input_id}"')
         # The nearest class attribute before the input that hides it.
@@ -172,7 +168,7 @@ def test_the_old_per_field_widths_are_gone():
 
 def test_the_pairs_render_in_both_languages():
     for path, sample in (("/", "Uzkrātais kapitāls"), ("/en", "Accumulated capital")):
-        html = _page(path)
+        html = page(path)
         assert sample in html, path
         assert _classes(html, "pc-pair") == 3, (path, _classes(html, "pc-pair"))
         # 3 pairs x 2 visible halves, plus the lone 2nd-pillar total.

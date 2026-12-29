@@ -16,14 +16,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import delivery                    # noqa: E402
 import seo                         # noqa: E402
 from app import app                # noqa: E402
+from page_helpers import get       # noqa: E402
 
 SITEMAP_NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 XHTML = "{http://www.w3.org/1999/xhtml}link"
-
-
-def get(path, encoding="br, gzip"):
-    return app.test_client().get(
-        path, headers={"Accept-Encoding": encoding})
+# A client that takes both encodings the app offers.
+COMPRESSED = "br, gzip"
 
 
 # ── compression ────────────────────────────────────────────────
@@ -42,7 +40,8 @@ def test_html_is_compressed_and_much_smaller():
 def test_css_and_js_are_compressed():
     for path in ("/static/css/style.css?v=1",
                  "/static/js/bundle/index.js?v=1"):
-        assert get(path).headers.get("Content-Encoding") == "br", path
+        r = get(path, COMPRESSED)
+        assert r.headers.get("Content-Encoding") == "br", path
 
 
 def test_brotli_is_preferred_when_the_client_takes_both():
@@ -63,7 +62,7 @@ def test_vary_keeps_cookie_after_compression_added_its_own():
     A plain assignment on either side would drop the other's tokens,
     and losing Cookie would let a shared cache hand one visitor's
     language to another."""
-    vary = get("/").headers["Vary"]
+    vary = get("/", COMPRESSED).headers["Vary"]
     tokens = {v.strip() for v in vary.split(",")}
     assert {"Cookie", "Sec-Fetch-Site", "Accept-Encoding"} <= tokens
 
@@ -72,14 +71,14 @@ def test_vary_keeps_cookie_after_compression_added_its_own():
 
 def test_html_revalidates_instead_of_never_caching():
     for path in ("/", "/en", "/loans", "/en/loans"):
-        assert (get(path).headers["Cache-Control"]
+        assert (get(path, COMPRESSED).headers["Cache-Control"]
                 == "public, max-age=0, must-revalidate"), path
 
 
 def test_fingerprinted_static_is_immutable_for_a_year():
     # ?v= is the fingerprint: it changes whenever any asset does, so
     # the bytes behind one of these URLs never change.
-    r = get("/static/js/bundle/index.js?v=123")
+    r = get("/static/js/bundle/index.js?v=123", COMPRESSED)
     assert r.headers["Cache-Control"] == \
         "public, max-age=31536000, immutable"
 
@@ -88,7 +87,7 @@ def test_unversioned_static_is_not_immutable():
     """The vendored Chart.js and the favicons carry no ?v=, so a
     year of immutable caching would strand a fix behind a URL nobody
     can bust."""
-    r = get("/static/js/vendor/chart.umd.min.js")
+    r = get("/static/js/vendor/chart.umd.min.js", COMPRESSED)
     assert "immutable" not in r.headers["Cache-Control"]
     assert r.headers["Cache-Control"] == "public, max-age=3600"
 
@@ -111,6 +110,41 @@ def test_robots_allows_all_and_points_at_the_sitemap():
     assert "User-agent: *" in body
     assert "Allow: /" in body
     assert "Sitemap: https://pension.oats.lv/sitemap.xml" in body
+
+
+def _robots_groups():
+    """robots.txt as {bot: rule}, one entry per User-agent line."""
+    rules, bots = {}, []
+    for line in get("/robots.txt", "identity").data.decode().splitlines():
+        if line.startswith("User-agent: "):
+            bots.append(line.split(": ", 1)[1])
+        elif line.startswith(("Allow", "Disallow")):
+            rules.update({bot: line for bot in bots})
+            bots = []
+    return rules
+
+
+def test_robots_lets_ai_answer_tools_read_the_site():
+    rules = _robots_groups()
+    for bot in seo.ANSWER_BOTS:
+        assert rules[bot] == "Allow: /", bot
+
+
+def test_robots_blocks_training_crawlers():
+    rules = _robots_groups()
+    for bot in seo.TRAINING_BOTS:
+        assert rules[bot] == "Disallow: /", bot
+    assert not set(seo.ANSWER_BOTS) & set(seo.TRAINING_BOTS)
+
+
+def test_robots_states_the_content_signal_for_everyone():
+    """The line belongs to the `*` group, where every crawler reads
+    it, and it agrees with the training block below it."""
+    body = get("/robots.txt", "identity").data.decode()
+    first_group = body.split("\n\n", 1)[0]
+    assert first_group.startswith("User-agent: *\n")
+    assert ("Content-Signal: search=yes, ai-input=yes, ai-train=no"
+            in first_group)
 
 
 # ── sitemap.xml ────────────────────────────────────────────────
@@ -170,7 +204,7 @@ def test_lastmod_is_the_curated_date_not_today():
 def test_every_listed_url_actually_answers_200():
     for loc in _entries():
         path = loc.removeprefix("https://pension.oats.lv") or "/"
-        assert get(path).status_code == 200, loc
+        assert get(path, COMPRESSED).status_code == 200, loc
 
 
 # ── the JS bundle ──────────────────────────────────────────────

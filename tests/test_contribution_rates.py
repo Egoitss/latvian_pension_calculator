@@ -15,13 +15,13 @@ import subprocess
 
 import pytest
 
-from app import app
 from calculator import calculate_p1_projection, calculate_projection
 from data import (
     DATA_UPDATED, P1_RATE, P1_RATE_TRANSITIONAL, P2L_RATE,
     P2L_RATE_TRANSITIONAL, STATUTES, contribution_rates,
     historical_p2l_rate,
 )
+from page_helpers import page
 
 SIMPLE_SCHEDULE = [{"starts_at_age": 0, "plan_name": "Manuāla pieņēmums"}]
 
@@ -105,19 +105,15 @@ def test_the_python_and_js_schedules_agree():
 
 # ---- what the page says ----------------------------------------------
 
-def _page(path: str = "/") -> str:
-    return app.test_client().get(path).data.decode()
-
-
 def test_the_slider_defaults_to_the_scheduled_rate():
-    html = _page()
+    html = page()
     m = re.search(r'id="p2lRate"[^>]*value="([\d.]+)"', html)
     assert m, "rate slider not rendered"
     assert float(m.group(1)) == contribution_rates(2026)[1] * 100
 
 
 def test_the_label_names_the_transition_and_the_base():
-    lv, en = _page("/"), _page("/en")
+    lv, en = page("/"), page("/en")
     assert "Current rate: 5% (transitional 2025-2028; statutory base 6%)" in en
     assert "pārejas periods 2025.–2028. g." in lv
     assert "since 2021" not in en
@@ -126,7 +122,7 @@ def test_the_label_names_the_transition_and_the_base():
 def test_the_rate_cites_the_statute_in_both_languages():
     for path, phrase in (("/", "pārejas noteikumu 40. punkts"),
                          ("/en", "pārejas noteikumu 40. punkts")):
-        html = _page(path)
+        html = page(path)
         assert phrase in html, path
         assert STATUTES["p2l_transition"] in html, path
         assert "likumi.lv" in html, path
@@ -134,6 +130,6 @@ def test_the_rate_cites_the_statute_in_both_languages():
 
 def test_the_footer_stamps_when_the_data_was_checked():
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", DATA_UPDATED), DATA_UPDATED
-    assert DATA_UPDATED in _page("/")
-    assert "Dati atjaunoti:" in _page("/")
-    assert "Data updated:" in _page("/en")
+    assert DATA_UPDATED in page("/")
+    assert "Dati atjaunoti:" in page("/")
+    assert "Data updated:" in page("/en")

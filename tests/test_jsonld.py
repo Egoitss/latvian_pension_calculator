@@ -11,7 +11,7 @@ import json
 import re
 
 import jsonld
-from app import app
+from page_helpers import page
 
 BLOCK = re.compile(
     r'<script type="application/ld\+json">(.*?)</script>', re.S)
@@ -19,7 +19,7 @@ BLOCK = re.compile(
 
 def _blocks(path):
     """Every JSON-LD block on a page, keyed by @type."""
-    body = app.test_client().get(path).data.decode()
+    body = page(path)
     return {json.loads(b)["@type"]: json.loads(b)
             for b in BLOCK.findall(body)}
 
@@ -46,7 +46,7 @@ def test_no_faqpage_anywhere():
 
 def test_the_application_matches_the_page_it_ships_on():
     for path, lang in (("/", "lv"), ("/en", "en")):
-        body = app.test_client().get(path).data.decode()
+        body = page(path)
         app_block = _blocks(path)["WebApplication"]
         assert app_block["url"] == f"https://pension.oats.lv{path}"
         assert app_block["inLanguage"] == lang
@@ -75,8 +75,20 @@ def test_the_publisher_states_only_what_is_registered():
     assert "vatID" not in pub and "taxID" not in pub
 
 
+def test_the_publisher_can_be_named_and_reached():
+    """An AI tool needs a description, an address and a way to make
+    contact. The contact is the page, never an address in the source."""
+    for path, lang in (("/", "lv"), ("/en", "en")):
+        pub = _blocks(path)["WebApplication"]["publisher"]
+        assert pub["description"] == jsonld.PUBLISHER_ABOUT[lang]
+        assert pub["address"]["postalCode"] == "LV-4219"
+        assert pub["address"]["addressCountry"] == "LV"
+        assert pub["contactPoint"]["url"].startswith("https://")
+        assert "email" not in pub and "email" not in pub["contactPoint"]
+
+
 def test_a_block_cannot_break_out_of_its_script_tag():
-    body = app.test_client().get("/").data.decode()
+    body = page()
     for block in BLOCK.findall(body):
         assert "<" not in block
     assert "<" not in jsonld.to_script({"name": "</script><img src=x>"})

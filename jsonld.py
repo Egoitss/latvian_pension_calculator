@@ -9,9 +9,14 @@ questions and answers are on the page a visitor lands on, and
 declaring one without them is a false statement that Google treats as
 spam. Add the block when the FAQ block exists, not before.
 
-40203754767 is the Latvian commercial register number, not a VAT
-code, so it goes in ``identifier``; claiming a VAT registration we
-cannot verify would be untrue.
+40203754767 is the Latvian commercial register number, so it goes in
+``identifier``. SIA OATS is a VAT payer (LV40203754767), but the
+publisher block follows the Organization block on oatscheck.com,
+which carries the register number and no VAT field.
+
+The publisher has no ``email``: an address printed in the page source
+is harvested for spam, so the block points at the contact page, as
+oatscheck.com does.
 """
 from __future__ import annotations
 
@@ -19,32 +24,65 @@ import json
 
 ORIGIN = "https://pension.oats.lv"
 LEGAL_NAME = 'SIA "OATS"'
-CONTACT_EMAIL = "info@oats.lv"
 REG_NR = "40203754767"
+CONTACT_URL = "https://oatscheck.com/contact"
+# What OATS is, in the words of the Organization block on
+# oatscheck.com for each language. AI tools read it to say who runs
+# the simulator.
+PUBLISHER_ABOUT = {
+    "en": ("A free website check in a minute: security gaps, technical "
+           "SEO errors and how AI assistants read your page. You choose "
+           "which findings OATS fixes."),
+    "lv": ("OATS bez maksas pārbauda mājaslapas drošību, tehnisko SEO un "
+           "MI uztveramību. Pārskats ir gatavs minūtes laikā, un jūs "
+           "izvēlaties, kurus trūkumus novērst."),
+}
+# The registered address, as printed on oatscheck.com.
+ADDRESS = {
+    "@type": "PostalAddress",
+    "streetAddress": "Hallartes iela 16",
+    "addressLocality": "Valmiermuiža",
+    "addressRegion": "Valmieras pag., Valmieras nov.",
+    "postalCode": "LV-4219",
+    "addressCountry": "LV",
+}
 
 # Routes that describe an application. /loans is a separate tool and
 # says nothing about itself yet.
 APP_PATHS = ("/", "/en")
 
-PUBLISHER = {
-    "@type": "Organization",
-    "name": LEGAL_NAME,
-    "url": "https://oats.lv/",
-    # The brand mark, 192x192 PNG. Google wants a raster logo of at
-    # least 112px; the SVG favicon does not qualify.
-    "logo": {
-        "@type": "ImageObject",
-        "url": "https://oats.lv/favicon-192.png",
-        "width": 192,
-        "height": 192,
-    },
-    "email": CONTACT_EMAIL,
-    "identifier": {
-        "@type": "PropertyValue",
-        "name": "Latvijas komercreģistra numurs",
-        "value": REG_NR,
-    },
-}
+
+def publisher(lang: str) -> dict:
+    """SIA OATS as the organisation behind the simulator, described
+    in the language of the page. Carries the fields an AI tool needs
+    to name and reach the company: description, address and a contact
+    page."""
+    return {
+        "@type": "Organization",
+        "name": LEGAL_NAME,
+        "url": "https://oats.lv/",
+        "description": PUBLISHER_ABOUT[lang],
+        # The brand mark, 192x192 PNG. Google wants a raster logo of
+        # at least 112px; the SVG favicon does not qualify.
+        "logo": {
+            "@type": "ImageObject",
+            "url": "https://oats.lv/favicon-192.png",
+            "width": 192,
+            "height": 192,
+        },
+        "identifier": {
+            "@type": "PropertyValue",
+            "name": "Latvijas komercreģistra numurs",
+            "value": REG_NR,
+        },
+        "address": ADDRESS,
+        "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "customer support",
+            "url": CONTACT_URL,
+            "availableLanguage": ["lv", "en"],
+        },
+    }
 
 
 def web_application(lang: str, path: str, name: str,
@@ -67,7 +105,7 @@ def web_application(lang: str, path: str, name: str,
             "price": "0",
             "priceCurrency": "EUR",
         },
-        "publisher": PUBLISHER,
+        "publisher": publisher(lang),
     }
 
 

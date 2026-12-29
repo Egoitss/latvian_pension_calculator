@@ -7,6 +7,25 @@ recorded here. Format follows [Keep a Changelog]; versions follow
 [Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
 [SemVer]: https://semver.org/
 
+## [Unreleased]
+
+### Security
+- Fonts are served from `static/fonts/` (the files oatscheck.com
+  serves) instead of Google Fonts, so no stylesheet comes from another
+  origin and the CSP allows styles and fonts from this site only
+  (`style-src 'self'`, no `'unsafe-inline'`).
+- `Referrer-Policy` is `same-origin`.
+- No contact address in the page source: the publisher block points
+  at the contact page, and the saved footer data follows oatscheck.com.
+
+### Added
+- `robots.txt` carries the AI crawler rules and the Content-Signal
+  line of oatscheck.com.
+- `/llms.txt`, and the same Markdown on the home page for a request
+  that prefers `text/markdown` (`llms.py`).
+- The publisher block has a description, the registered address and a
+  contact page.
+
 ## [1.0.0] — 2026-07-08
 
 First tagged release. Prior history predates versioning.
