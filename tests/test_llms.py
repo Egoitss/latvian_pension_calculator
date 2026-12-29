@@ -32,15 +32,21 @@ def test_llms_txt_names_the_company_without_an_address():
     assert "@" not in body
 
 
+# How AI tools ask in practice: both types, often with no q value.
+AGENTS = [AGENT, "text/markdown, text/html", "text/markdown, text/html, */*"]
+
+
+@pytest.mark.parametrize("accept", AGENTS)
 @pytest.mark.parametrize("path", llms.HOME_PATHS)
-def test_the_home_page_answers_in_markdown_when_asked(path):
-    r = get(path, accept=AGENT)
+def test_the_home_page_answers_in_markdown_when_asked(path, accept):
+    r = get(path, accept=accept)
     assert r.status_code == 200
     assert r.mimetype == "text/markdown"
     assert r.data.decode() == llms.markdown()
 
 
-@pytest.mark.parametrize("accept", [BROWSER, "*/*", None, "text/html"])
+@pytest.mark.parametrize("accept", [
+    BROWSER, "*/*", None, "text/html", "text/html, text/markdown;q=0.5"])
 @pytest.mark.parametrize("path", llms.HOME_PATHS)
 def test_everyone_else_gets_the_page(path, accept):
     r = get(path, accept=accept)

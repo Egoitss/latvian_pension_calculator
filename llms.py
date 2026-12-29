@@ -71,10 +71,14 @@ def markdown() -> str:
 
 
 def wants_markdown() -> bool:
-    """True when the request prefers Markdown to HTML. A browser, or
-    a client that accepts anything, keeps getting the page."""
-    best = request.accept_mimetypes.best_match(("text/html", MARKDOWN))
-    return best == MARKDOWN
+    """True when the request names Markdown and does not rank HTML
+    above it. A browser, or a client that accepts anything, keeps
+    getting the page: neither names Markdown."""
+    accept = request.accept_mimetypes
+    named = any(mime == MARKDOWN for mime, _ in accept)
+    # Markdown first: AI tools send both types with no q value, and
+    # best_match gives a tie to the first candidate.
+    return named and accept.best_match((MARKDOWN, "text/html")) == MARKDOWN
 
 
 @bp.get("/llms.txt")
