@@ -38,7 +38,9 @@ LV_PATHS = ["/", "/loans"]
 # every OATS site gives crawlers the same answer.
 CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=no"
 # AI search, and fetches a person asks for. Allowed, so an answer can
-# cite the site.
+# cite the site. Google-Extended is in this list by the owner's
+# decision for oatscheck.com (15 Dec 2026), although Google also
+# reads it as a training switch.
 ANSWER_BOTS = ("OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot",
                "Claude-User", "PerplexityBot", "Perplexity-User",
                "Amazonbot", "Google-Extended")
