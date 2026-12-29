@@ -382,6 +382,29 @@ def _build_recommend_prompt(d: dict) -> str:
     )
 
 
+# The one text a visitor reads when the recommendation cannot be made.
+# static/js/ai_recommend.js holds the same words for a lost connection.
+AI_UNAVAILABLE = (
+    "The AI recommendation is not available right now. Try again later.")
+
+
+def _recommend_failed(reason: str, status: int):
+    """Log why no recommendation came and answer with the plain text.
+    `reason` must hold no provider message: it can repeat the prompt,
+    which carries the visitor's figures, or name the account."""
+    app.logger.warning("AI recommendation failed: %s", reason)
+    return jsonify({"error": AI_UNAVAILABLE}), status
+
+
+def _temperature(payload: dict) -> float:
+    """The requested temperature, clamped to 0.0-1.0. Default 0.7."""
+    try:
+        wanted = float(payload.get("temperature", 0.7))
+    except (TypeError, ValueError):
+        wanted = 0.7
+    return max(0.0, min(1.0, wanted))
+
+
 @app.route("/api/recommend", methods=["POST"])
 def api_recommend():
     # Per-IP hourly cap: this is an unauthenticated, paid LLM endpoint.
@@ -391,19 +414,13 @@ def api_recommend():
     try:
         from anthropic import Anthropic
     except ImportError:
-        return jsonify({"error": "anthropic package not installed"}), 500
+        return _recommend_failed("anthropic package not installed", 500)
 
     if not os.environ.get("ANTHROPIC_API_KEY"):
-        return jsonify({"error": "ANTHROPIC_API_KEY not set"}), 500
+        return _recommend_failed("ANTHROPIC_API_KEY not set", 500)
 
     payload = request.get_json(silent=True) or {}
-    # Temperature clamped 0.0-1.0, default 0.7
-    try:
-        temperature = float(payload.get("temperature", 0.7))
-    except (TypeError, ValueError):
-        temperature = 0.7
-    temperature = max(0.0, min(1.0, temperature))
-
+    temperature = _temperature(payload)
     prompt = _build_recommend_prompt(payload)
 
     # Global daily ceiling on paid calls (independent of the DeepSeek
@@ -422,7 +439,8 @@ def api_recommend():
             messages=[{"role": "user", "content": prompt}],
         )
     except Exception as exc:
-        return jsonify({"error": str(exc)}), 502
+        code = getattr(exc, "status_code", None)
+        return _recommend_failed(f"{type(exc).__name__} status={code}", 502)
 
     text = "".join(
         block.text for block in msg.content if getattr(block, "type", "") == "text"
@@ -440,8 +458,8 @@ def api_recommend():
 def _client_ip() -> str:
     # First hop in X-Forwarded-For (set by a proxy) else the peer addr.
     fwd = request.headers.get("X-Forwarded-For", "")
-    return (fwd.split(",")[0].strip() if fwd
-            else (request.remote_addr or "unknown"))
+    return rate_limit.client_key(
+        fwd.split(",")[0].strip() or request.remote_addr or "unknown")
 
 
 @app.route("/export/pdf", methods=["POST"])

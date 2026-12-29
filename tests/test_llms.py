@@ -32,6 +32,34 @@ def test_llms_txt_names_the_company_without_an_address():
     assert "@" not in body
 
 
+def test_footer_data_stays_text_in_the_markdown(monkeypatch):
+    """The company lines come from another host. A tag, a link or a
+    line break in them must not become structure in the Markdown."""
+    link = {"label": "[x](https://evil.example)\n# Label",
+            "href": "https://oatscheck.com/a b)(<x>\"y"}
+    hostile = {"legal": "OATS <script>x</script>\n\n# Heading",
+               "reg_line": "`code` *bold*",
+               "contact": link, "privacy": link}
+    monkeypatch.setattr(llms.site_chrome.SOURCE, "get",
+                        lambda lang: hostile)
+    company = llms.markdown().split("## Company")[1]
+    assert "\n# " not in company
+    for raw in ("<script>", "[x]", "`code`", "*bold*"):
+        assert raw not in company, raw
+    target = company.split("](https://oatscheck")[1].split(")")[0]
+    assert not set(target) & set(' (<>"'), target
+
+
+@pytest.mark.parametrize("text, shown", [
+    ("# Heading", "\\# Heading"), ("- item", "\\- item"),
+    ("1. step", "1\\. step"), ("_em_ ~~s~~ &lt;", "\\_em\\_ \\~\\~s\\~\\~ \\&lt;"),
+    ("SIA OATS, reg. no. 40203754767", "SIA OATS, reg. no. 40203754767"),
+])
+def test_a_marker_in_footer_text_is_escaped(text, shown):
+    """A leading marker makes a heading or a list even inside an item."""
+    assert llms._plain(text) == shown
+
+
 # How AI tools ask in practice: both types, often with no q value.
 AGENTS = [AGENT, "text/markdown, text/html", "text/markdown, text/html, */*"]
 

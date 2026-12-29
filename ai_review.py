@@ -210,5 +210,8 @@ def generate_review(data, lang="en"):
         text = _clean(resp.choices[0].message.content or "")
         return text or None
     except Exception as exc:
-        _log.warning("DeepSeek review failed: %s", exc)
+        # Never the message: it can repeat the prompt, which holds the
+        # visitor's figures, or name the account.
+        _log.warning("DeepSeek review failed: %s status=%s",
+                     type(exc).__name__, getattr(exc, "status_code", None))
         return None

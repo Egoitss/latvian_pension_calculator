@@ -79,6 +79,19 @@ function buildPayload(temperature) {
   };
 }
 
+// The text for every failure the visitor can do nothing about: the same
+// words as AI_UNAVAILABLE in app.py, so one translation serves both.
+const AI_UNAVAILABLE =
+  "The AI recommendation is not available right now. Try again later.";
+
+// The error text for a failed response. Only a spent limit (429) says
+// something the visitor can act on.
+async function failureText(resp) {
+  if (resp.status !== 429) return AI_UNAVAILABLE;
+  const data = await resp.json().catch(() => ({}));
+  return data.error || AI_UNAVAILABLE;
+}
+
 async function generateRecommendation() {
   const btn = g("aiGenerateBtn");
   const loading = g("aiLoading");
@@ -94,14 +107,18 @@ async function generateRecommendation() {
   error.classList.add("hidden");
   usage.classList.add("hidden");
 
+  let failure = AI_UNAVAILABLE;
   try {
     const resp = await fetch("/api/recommend", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(buildPayload(temperature)),
     });
+    if (!resp.ok) {
+      failure = await failureText(resp);
+      throw new Error(`HTTP ${resp.status}`);
+    }
     const data = await resp.json();
-    if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
 
     output.textContent = data.text || t("(empty response)");
     output.classList.remove("hidden");
@@ -110,8 +127,8 @@ async function generateRecommendation() {
         `${data.usage.input_tokens} ${t("input +")} ${data.usage.output_tokens} ${t("output tokens")} · `;
       usage.classList.remove("hidden");
     }
-  } catch (err) {
-    error.textContent = `${t("Error:")} ${err.message}`;
+  } catch {
+    error.textContent = `${t("Error:")} ${t(failure)}`;
     error.classList.remove("hidden");
   } finally {
     btn.disabled = false;

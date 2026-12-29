@@ -13,6 +13,9 @@ from the footer data, so the Markdown says what the pages say.
 """
 from __future__ import annotations
 
+import re
+from urllib.parse import quote
+
 from flask import Blueprint, Response, request
 
 import site_chrome
@@ -47,14 +50,32 @@ def _page_lines() -> list[str]:
     return lines
 
 
+def _plain(text: str) -> str:
+    """`text` as one line of Markdown that stays text. The footer data
+    is fetched from another host, so a line break, a link or a tag in
+    it must not turn into structure."""
+    one_line = " ".join(text.split())
+    text = re.sub(r"([\\\[\]<>`*_~&])", r"\\\1", one_line)
+    # A leading marker makes a heading or a list even inside an item.
+    text = re.sub(r"^([#+=-])", r"\\\1", text)
+    return re.sub(r"^(\d+)([.)])", r"\1\\\2", text)
+
+
+def _link(link: dict) -> str:
+    """A footer link as Markdown. Whitespace, brackets and quotes in
+    the address are percent-encoded, so the link cannot close early."""
+    target = quote(link["href"], safe=":/?#&=@%+,;~.-_")
+    return f"[{_plain(link['label'])}]({target})"
+
+
 def _company_lines() -> list[str]:
     """Who runs the site and how to reach them, from the footer data
     oatscheck.com publishes (see site_chrome)."""
     site = site_chrome.SOURCE.get("en")
     return [
-        f"- {site['legal']} {site['reg_line']}",
-        f"- [{site['contact']['label']}]({site['contact']['href']})",
-        f"- [{site['privacy']['label']}]({site['privacy']['href']})",
+        f"- {_plain(site['legal'])} {_plain(site['reg_line'])}",
+        f"- {_link(site['contact'])}",
+        f"- {_link(site['privacy'])}",
     ]
 
 
