@@ -1,5 +1,7 @@
 import os
 import sys
+import types
+from collections import defaultdict, deque
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -75,6 +77,37 @@ def test_rate_limit_blocks_after_limit():
     k = "sec-test-ip-1"
     assert all(rate_limit.allow(k, 3, 60) for _ in range(3))
     assert rate_limit.allow(k, 3, 60) is False
+
+
+def test_a_full_map_does_not_switch_the_limit_off(monkeypatch):
+    # With no room to count a new visitor, letting them through would
+    # let anyone who fills the map remove the limit for all.
+    monkeypatch.setattr(rate_limit, "_hits", defaultdict(deque))
+    monkeypatch.setattr(rate_limit, "_MAX_KEYS", 2)
+    assert rate_limit.allow("a", 2, 60) and rate_limit.allow("b", 2, 60)
+    assert rate_limit.allow("new", 2, 60) is False
+    assert rate_limit.allow("a", 2, 60) is True     # known: still counted
+    assert len(rate_limit._hits) == 2
+
+
+def test_a_failed_pdf_review_logs_no_provider_text(monkeypatch, caplog):
+    # The provider's message can repeat the prompt, which holds the
+    # visitor's figures.
+    class Refused(Exception):
+        status_code = 402
+
+    def client(**kwargs):
+        raise Refused("salary 54321 for account acme")
+
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
+    monkeypatch.setattr(ai_review.ai_budget, "try_consume",
+                        lambda *a, **kw: True)
+    monkeypatch.setitem(sys.modules, "openai",
+                        types.SimpleNamespace(OpenAI=client))
+    with caplog.at_level("WARNING"):
+        assert ai_review.generate_review({}, "en") is None
+    assert "Refused" in caplog.text and "402" in caplog.text
+    assert "54321" not in caplog.text and "acme" not in caplog.text
 
 
 def test_rate_limit_window_resets(monkeypatch):

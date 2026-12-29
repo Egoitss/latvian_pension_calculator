@@ -55,7 +55,10 @@ def _plain(text: str) -> str:
     is fetched from another host, so a line break, a link or a tag in
     it must not turn into structure."""
     one_line = " ".join(text.split())
-    return re.sub(r"([\\\[\]<>`*])", r"\\\1", one_line)
+    text = re.sub(r"([\\\[\]<>`*_~&])", r"\\\1", one_line)
+    # A leading marker makes a heading or a list even inside an item.
+    text = re.sub(r"^([#+=-])", r"\\\1", text)
+    return re.sub(r"^(\d+)([.)])", r"\1\\\2", text)
 
 
 def _link(link: dict) -> str:

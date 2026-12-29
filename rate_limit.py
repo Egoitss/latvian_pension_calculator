@@ -39,6 +39,9 @@ def allow(key: str, limit: int, window_s: float) -> bool:
     if not dq and len(_hits) > _MAX_KEYS:
         _hits.pop(key, None)        # drop the just-created empty entry
         _gc(cutoff)
+        if len(_hits) >= _MAX_KEYS:
+            return False            # no room to count: refuse
+        dq = _hits[key]             # stored again, so the hit counts
     if len(dq) >= limit:
         return False
     dq.append(now)

@@ -50,6 +50,16 @@ def test_footer_data_stays_text_in_the_markdown(monkeypatch):
     assert not set(target) & set(' (<>"'), target
 
 
+@pytest.mark.parametrize("text, shown", [
+    ("# Heading", "\\# Heading"), ("- item", "\\- item"),
+    ("1. step", "1\\. step"), ("_em_ ~~s~~ &lt;", "\\_em\\_ \\~\\~s\\~\\~ \\&lt;"),
+    ("SIA OATS, reg. no. 40203754767", "SIA OATS, reg. no. 40203754767"),
+])
+def test_a_marker_in_footer_text_is_escaped(text, shown):
+    """A leading marker makes a heading or a list even inside an item."""
+    assert llms._plain(text) == shown
+
+
 # How AI tools ask in practice: both types, often with no q value.
 AGENTS = [AGENT, "text/markdown, text/html", "text/markdown, text/html, */*"]
 
