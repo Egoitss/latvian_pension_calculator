@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from app import app
+from page_helpers import get, page
 
 PAGES = ("/", "/en", "/loans", "/en/loans")
 STATIC = Path(__file__).resolve().parent.parent / "static"
@@ -27,12 +27,6 @@ THIRD_PARTY = re.compile(r'(?:src|href)="https?://[^"]+"[^>]*'
                          r'|rel="stylesheet"[^>]+href="https?://')
 
 
-def page(path):
-    """The response for `path`, uncompressed."""
-    return app.test_client().get(
-        path, headers={"Accept-Encoding": "identity"})
-
-
 def directive(csp: str, name: str) -> list:
     """The sources of one CSP directive."""
     for part in csp.split(";"):
@@ -44,7 +38,7 @@ def directive(csp: str, name: str) -> list:
 
 @pytest.mark.parametrize("path", PAGES)
 def test_styles_and_fonts_come_from_this_site_only(path):
-    csp = page(path).headers["Content-Security-Policy"]
+    csp = get(path).headers["Content-Security-Policy"]
     assert directive(csp, "style-src") == ["'self'"]
     assert "https:" not in " ".join(directive(csp, "font-src"))
     assert directive(csp, "object-src") == ["'none'"]
@@ -52,7 +46,7 @@ def test_styles_and_fonts_come_from_this_site_only(path):
 
 @pytest.mark.parametrize("path", PAGES)
 def test_no_page_loads_a_stylesheet_or_script_from_another_site(path):
-    body = page(path).data.decode()
+    body = page(path)
     assert not THIRD_PARTY.search(body)
     assert "fonts.googleapis.com" not in body
     assert "fonts.gstatic.com" not in body
@@ -61,7 +55,7 @@ def test_no_page_loads_a_stylesheet_or_script_from_another_site(path):
 @pytest.mark.parametrize("path", PAGES)
 def test_no_page_writes_a_style_attribute(path):
     """style-src 'self' would drop it silently in the browser."""
-    body = page(path).data.decode()
+    body = page(path)
     assert not re.search(r"<[^>]+\sstyle=", body)
     assert "<style" not in body
 
@@ -76,9 +70,9 @@ def test_every_font_file_the_stylesheet_names_is_shipped():
 
 @pytest.mark.parametrize("path", PAGES)
 def test_other_sites_do_not_learn_where_a_visitor_came_from(path):
-    assert page(path).headers["Referrer-Policy"] == "same-origin"
+    assert get(path).headers["Referrer-Policy"] == "same-origin"
 
 
 @pytest.mark.parametrize("path", PAGES)
 def test_no_contact_address_is_readable_in_the_source(path):
-    assert ADDRESS.findall(page(path).data.decode()) == []
+    assert ADDRESS.findall(page(path)) == []

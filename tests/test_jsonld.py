@@ -11,7 +11,7 @@ import json
 import re
 
 import jsonld
-from app import app
+from page_helpers import page
 
 BLOCK = re.compile(
     r'<script type="application/ld\+json">(.*?)</script>', re.S)
@@ -19,7 +19,7 @@ BLOCK = re.compile(
 
 def _blocks(path):
     """Every JSON-LD block on a page, keyed by @type."""
-    body = app.test_client().get(path).data.decode()
+    body = page(path)
     return {json.loads(b)["@type"]: json.loads(b)
             for b in BLOCK.findall(body)}
 
@@ -46,7 +46,7 @@ def test_no_faqpage_anywhere():
 
 def test_the_application_matches_the_page_it_ships_on():
     for path, lang in (("/", "lv"), ("/en", "en")):
-        body = app.test_client().get(path).data.decode()
+        body = page(path)
         app_block = _blocks(path)["WebApplication"]
         assert app_block["url"] == f"https://pension.oats.lv{path}"
         assert app_block["inLanguage"] == lang
@@ -88,7 +88,7 @@ def test_the_publisher_can_be_named_and_reached():
 
 
 def test_a_block_cannot_break_out_of_its_script_tag():
-    body = app.test_client().get("/").data.decode()
+    body = page()
     for block in BLOCK.findall(body):
         assert "<" not in block
     assert "<" not in jsonld.to_script({"name": "</script><img src=x>"})

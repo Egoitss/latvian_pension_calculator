@@ -12,9 +12,9 @@ import re
 
 import pytest
 
-from app import app
 from calculator import calculate_p3_annual_refund
 from data import P3_IIN_RATE, P3_TAX_DEDUCTION_CAP, P3_TAX_DEDUCTION_RATE
+from page_helpers import page
 
 # gross/month, contribution/month, expected refund, binding limit
 CASES = [
@@ -59,19 +59,15 @@ def test_zero_and_negative_inputs_are_safe():
 
 # ---- what the page shows ---------------------------------------------
 
-def _page(path: str = "/") -> str:
-    return app.test_client().get(path).data.decode()
-
-
 def test_the_panel_has_somewhere_to_name_the_binding_limit():
-    assert 'id="p3RefundBinding"' in _page()
+    assert 'id="p3RefundBinding"' in page()
 
 
 def test_the_rule_is_explained_in_both_languages():
-    en = _page("/en")
+    en = page("/en")
     assert "lower of 10%" in en
     assert "25.5%" in en
-    lv = _page("/")
+    lv = page("/")
     assert "10% no bruto algas gadā" in lv
     assert "25,5%" in lv
 

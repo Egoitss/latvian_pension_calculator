@@ -12,8 +12,8 @@ import re
 import pytest
 
 import site_chrome
-from app import app
 from data import DATA_UPDATED
+from page_helpers import page
 
 SOCIALS = ["LinkedIn", "Facebook", "Threads", "Bluesky", "Contra",
            "GitHub", "X"]
@@ -29,8 +29,8 @@ def _saved(lang: str) -> dict:
 
 def _footer(path: str) -> str:
     """The rendered <footer> of `path`, markup unescaped for matching."""
-    page = app.test_client().get(path).data.decode()
-    found = re.search(r'<footer class="o-foot">.*?</footer>', page, re.S)
+    found = re.search(r'<footer class="o-foot">.*?</footer>',
+                      page(path), re.S)
     assert found, f"no o-foot footer on {path}"
     return html.unescape(found.group(0))
 

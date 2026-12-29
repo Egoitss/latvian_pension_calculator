@@ -51,6 +51,7 @@ ADDRESS = {
 # says nothing about itself yet.
 APP_PATHS = ("/", "/en")
 
+
 def publisher(lang: str) -> dict:
     """SIA OATS as the organisation behind the simulator, described
     in the language of the page. Carries the fields an AI tool needs

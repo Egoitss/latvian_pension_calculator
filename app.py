@@ -109,8 +109,7 @@ def _security_headers(resp):
         resp.vary.add(token)
     resp.headers.setdefault("X-Frame-Options", "DENY")
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
-    resp.headers.setdefault(
-        "Referrer-Policy", "same-origin")
+    resp.headers.setdefault("Referrer-Policy", "same-origin")
     resp.headers.setdefault("Content-Security-Policy", _CSP)
     return resp
 

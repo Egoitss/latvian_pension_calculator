@@ -12,14 +12,10 @@ from __future__ import annotations
 
 import re
 
-from app import app
+from page_helpers import page
 
 THEME = "static/css/oats-theme.css"
 SHARED = "static/css/o-header.css"
-
-
-def _page(path: str = "/") -> str:
-    return app.test_client().get(path).data.decode()
 
 
 def _rule(css: str, selector: str) -> str:
@@ -47,7 +43,7 @@ def test_the_scale_is_defined_once_and_shipped():
 
 
 def test_the_bar_is_tagged_for_the_drawer_to_hide():
-    html = _page()
+    html = page()
     assert re.search(r'class="mobile-bar[^"]*\bo-bar\b', html)
     assert "visibility: hidden;" in _rule(
         open(SHARED).read(), "body.o-drawer-open .o-bar")
@@ -82,6 +78,6 @@ def test_nothing_on_the_page_outranks_the_drawer_by_accident():
     theme = open(THEME).read()
     above = [int(n) for n in re.findall(r"z-index:\s*(\d+)", theme) if int(n) > 60]
     assert above == [100], above          # .c-skip only
-    html = _page()
+    html = page()
     tailwind = {m for m in re.findall(r"z-\[(\d+)\]", html)}
     assert tailwind <= {"110"}, tailwind  # #copyFeedback only
