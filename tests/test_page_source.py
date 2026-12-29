@@ -9,14 +9,13 @@ These pin the fixes on every page.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 import pytest
 
-from page_helpers import get, page
+from page_helpers import ROOT, get, page
 
 PAGES = ("/", "/en", "/loans", "/en/loans")
-STATIC = Path(__file__).resolve().parent.parent / "static"
+STATIC = ROOT / "static"
 # The pattern the scanner uses for a harvestable address.
 ADDRESS = re.compile(
     r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,63}")

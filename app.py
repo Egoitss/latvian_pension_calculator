@@ -396,6 +396,15 @@ def _recommend_failed(reason: str, status: int):
     return jsonify({"error": AI_UNAVAILABLE}), status
 
 
+def _temperature(payload: dict) -> float:
+    """The requested temperature, clamped to 0.0-1.0. Default 0.7."""
+    try:
+        wanted = float(payload.get("temperature", 0.7))
+    except (TypeError, ValueError):
+        wanted = 0.7
+    return max(0.0, min(1.0, wanted))
+
+
 @app.route("/api/recommend", methods=["POST"])
 def api_recommend():
     # Per-IP hourly cap: this is an unauthenticated, paid LLM endpoint.
@@ -411,13 +420,7 @@ def api_recommend():
         return _recommend_failed("ANTHROPIC_API_KEY not set", 500)
 
     payload = request.get_json(silent=True) or {}
-    # Temperature clamped 0.0-1.0, default 0.7
-    try:
-        temperature = float(payload.get("temperature", 0.7))
-    except (TypeError, ValueError):
-        temperature = 0.7
-    temperature = max(0.0, min(1.0, temperature))
-
+    temperature = _temperature(payload)
     prompt = _build_recommend_prompt(payload)
 
     # Global daily ceiling on paid calls (independent of the DeepSeek

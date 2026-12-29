@@ -7,11 +7,11 @@ does not know. Fetches are faked: the suite stays offline.
 """
 import json
 from fnmatch import fnmatch
-from pathlib import Path
 
 import pytest
 
 import site_chrome
+from page_helpers import ROOT
 from site_chrome import SiteChrome
 
 SAVED = site_chrome.SAVED_COPY
@@ -139,10 +139,9 @@ def test_relative_or_script_link_is_refused():
 def test_saved_copy_ships_in_the_docker_image():
     """The Dockerfile copies the whole repo; .dockerignore must not
     drop the saved copy or its folder, or the fallback is missing."""
-    repo = Path(__file__).resolve().parent.parent
-    relative = SAVED.relative_to(repo)
+    relative = SAVED.relative_to(ROOT)
     parts = [str(relative)] + [str(p) for p in relative.parents][:-1]
-    lines = (repo / ".dockerignore").read_text().splitlines()
+    lines = (ROOT / ".dockerignore").read_text().splitlines()
     patterns = [line.strip().rstrip("/") for line in lines
                 if line.strip() and not line.startswith("#")]
     assert not [p for p in patterns for part in parts

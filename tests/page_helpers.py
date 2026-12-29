@@ -1,7 +1,12 @@
-"""How the tests fetch a page: one place for the client and headers."""
+"""What the tests share: the repo root, and one place for the client
+and headers that fetch a page."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from app import app
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def get(path: str, encoding: str = "identity", accept: str | None = None):

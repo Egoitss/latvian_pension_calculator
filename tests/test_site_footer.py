@@ -13,7 +13,7 @@ import pytest
 
 import site_chrome
 from data import DATA_UPDATED
-from page_helpers import page
+from page_helpers import ROOT, page
 
 SOCIALS = ["LinkedIn", "Facebook", "Threads", "Bluesky", "Contra",
            "GitHub", "X"]
@@ -98,7 +98,6 @@ def test_a_change_in_the_file_reaches_the_footer(monkeypatch):
 def test_the_social_icons_wrap_on_a_phone():
     """Seven 44px squares and their gaps are 356px wide, more than a
     360 or 390px phone has between the margins."""
-    css = (site_chrome.SAVED_COPY.parent.parent
-           / "static/css/o-footer.css").read_text("utf-8")
+    css = (ROOT / "static/css/o-footer.css").read_text("utf-8")
     rule = re.search(r"\.o-foot-social \{(.*?)\}", css, re.S).group(1)
     assert "flex-wrap: wrap" in rule

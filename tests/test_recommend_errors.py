@@ -8,16 +8,15 @@ import logging
 import sys
 import types
 from collections import defaultdict, deque
-from pathlib import Path
 
 import pytest
 
 import app as app_module
 import rate_limit
+from page_helpers import ROOT
 
 SECRET = "invalid x-api-key sk-ant-1234 for org acme"
 SALARY = 54321
-ROOT = Path(__file__).parent.parent
 
 
 class _Refused(Exception):
@@ -29,6 +28,7 @@ class _Refused(Exception):
 def _failing_sdk():
     """A stand-in for the anthropic package whose every call fails."""
     def create(**kwargs):
+        """Refuse, repeating the prompt as a provider error can."""
         raise _Refused(SECRET + " " + str(kwargs["messages"]))
     client = types.SimpleNamespace(
         messages=types.SimpleNamespace(create=create))
@@ -48,6 +48,7 @@ def ask(monkeypatch):
 
 
 def test_a_provider_error_never_reaches_the_visitor(ask, caplog):
+    """The log names the error type and status, and nothing private."""
     with caplog.at_level(logging.WARNING):
         r = ask()
     assert r.status_code == 502
@@ -58,6 +59,7 @@ def test_a_provider_error_never_reaches_the_visitor(ask, caplog):
 
 
 def test_a_missing_key_is_not_named_to_the_visitor(ask, monkeypatch):
+    """A server without a key gives the same plain message."""
     monkeypatch.delenv("ANTHROPIC_API_KEY")
     r = ask()
     assert r.status_code == 500
@@ -65,6 +67,7 @@ def test_a_missing_key_is_not_named_to_the_visitor(ask, monkeypatch):
 
 
 def test_a_missing_package_is_not_named_to_the_visitor(ask, monkeypatch):
+    """A server without the SDK gives the same plain message."""
     monkeypatch.setitem(sys.modules, "anthropic", None)
     r = ask()
     assert r.status_code == 500
@@ -72,6 +75,7 @@ def test_a_missing_package_is_not_named_to_the_visitor(ask, monkeypatch):
 
 
 def test_the_message_has_a_latvian_text():
+    """The Latvian page must not show the English sentence."""
     latvian = app_module.make_t("lv")(app_module.AI_UNAVAILABLE)
     assert latvian != app_module.AI_UNAVAILABLE
 

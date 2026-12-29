@@ -5,15 +5,12 @@ from collections import defaultdict, deque
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from pathlib import Path
-
 import yaml
 
 import ai_budget
 import ai_review
 import rate_limit
-
-ROOT = Path(__file__).parent.parent
+from page_helpers import ROOT
 
 
 # ── daily AI budget (spend ceiling) ────────────────────────────
@@ -70,7 +67,6 @@ def test_the_proxy_can_see_an_ipv6_visitor():
     assert set(compose["services"]["caddy"]["networks"]) == {
         "default", "edge"}
     assert "networks" not in compose["services"]["pension"]
-
 
 
 def test_rate_limit_blocks_after_limit():
