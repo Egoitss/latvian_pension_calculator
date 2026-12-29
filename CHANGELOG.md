@@ -9,6 +9,10 @@ recorded here. Format follows [Keep a Changelog]; versions follow
 
 ## [Unreleased]
 
+### Removed
+- The `tame.oats.lv` site in the Caddyfile. The estimator behind it is
+  gone from the server.
+
 ### Fixed
 - The footer's social icons wrap on a phone instead of running past
   the margin.
